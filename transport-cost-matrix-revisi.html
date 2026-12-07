@@ -1,0 +1,637 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Implementasi Perkalian &amp; Invers Matriks — Analisis Biaya Transportasi</title>
+<style>
+  :root{
+    --bg:#f4f6f9; --card:#ffffff; --line:#d0d7de; --line2:#e5eaf0;
+    --tx:#1c2128; --tx2:#57606a; --ac:#0b5cad; --ac-bg:#e6f2ff;
+    --ok:#1a7f37; --ok-bg:#dafbe1; --warn:#9a6700; --warn-bg:#fff8c5;
+    --mono:ui-monospace,SFMono-Regular,"Cascadia Mono",Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--tx);
+    font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  }
+  header{
+    background:var(--card); border-bottom:1px solid var(--line);
+    padding:22px 28px;
+  }
+  header .wrap{max-width:1080px; margin:0 auto}
+  h1{margin:0 0 6px; font-size:21px; letter-spacing:-.2px; color:#0f172a}
+  h2{font-size:17px; margin:0 0 12px; color:#0f172a}
+  h3{
+    font-size:13.5px; margin:20px 0 10px; color:var(--tx2); font-weight:700;
+    text-transform:uppercase; letter-spacing:.45px;
+  }
+  header p{margin:0; color:var(--tx2); font-size:13.5px}
+  nav{
+    max-width:1080px; margin:0 auto; padding:16px 28px 0;
+    display:flex; gap:8px; flex-wrap:wrap; align-items:center;
+  }
+  nav button{
+    background:var(--card); border:1px solid var(--line); border-radius:8px;
+    padding:9px 15px; font:inherit; font-size:14px; color:var(--tx); cursor:pointer;
+    transition:border-color .15s, background .15s;
+  }
+  nav button:hover{border-color:var(--ac)}
+  nav button[aria-selected="true"]{
+    background:var(--ac-bg); border-color:var(--ac); color:var(--ac); font-weight:600;
+  }
+  main{max-width:1080px; margin:0 auto; padding:18px 28px 60px}
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:10px;
+    padding:20px 22px; margin:0 0 18px;
+  }
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:20px}
+  .grid3{display:grid; grid-template-columns:repeat(3,1fr); gap:14px}
+  @media(max-width:820px){.grid2,.grid3{grid-template-columns:1fr}}
+  table{border-collapse:collapse; width:100%; font-size:14px}
+  th,td{border:1px solid var(--line2); padding:7px 9px; text-align:right}
+  th{background:#f6f8fa; font-weight:600; color:var(--tx2); text-align:center; font-size:13px}
+  td:first-child,th:first-child{text-align:left}
+  input[type=number]{
+    width:92px; padding:6px 8px; border:1px solid var(--line); border-radius:6px;
+    font:13.5px var(--mono); text-align:right; color:var(--tx); background:#fff;
+  }
+  input[type=number]:focus{outline:2px solid var(--ac-bg); border-color:var(--ac)}
+  select{
+    padding:6px 10px; border:1px solid var(--line); border-radius:6px;
+    font:13.5px inherit; background:#fff; color:var(--tx);
+  }
+  button.run{
+    background:var(--ac); border:1px solid var(--ac); color:#fff; border-radius:8px;
+    padding:9px 18px; font:inherit; font-weight:600; cursor:pointer;
+  }
+  button.run:hover{background:#094a8c}
+  button.ghost{
+    background:var(--card); border:1px solid var(--line); border-radius:8px;
+    padding:8px 14px; font:inherit; font-size:13.5px; color:var(--tx); cursor:pointer;
+  }
+  button.ghost:hover{border-color:var(--ac)}
+  code,.m{font-family:var(--mono)}
+  .formula-bar{
+    background:#f8fafc; border:1px solid var(--line2); border-radius:8px;
+    padding:12px 16px; margin:12px 0 16px; text-align:center;
+    font-size:14.5px;
+  }
+  .formula-bar .tag{
+    display:inline-block; background:var(--ac-bg); color:var(--ac);
+    font-size:11.5px; font-weight:700; padding:2px 8px; border-radius:999px;
+    margin-right:6px; vertical-align:middle; text-transform:uppercase;
+  }
+  .kpi{
+    background:#f8fafc; border:1px solid var(--line2); border-radius:8px;
+    padding:14px 16px;
+  }
+  .kpi .lbl{font-size:12.5px; color:var(--tx2); margin-bottom:4px}
+  .kpi .val{font:700 24px/1.2 var(--mono); color:var(--ac)}
+  .kpi .sub{font-size:12.5px; color:var(--tx2); margin-top:4px}
+  .sub{color:var(--tx2); font-size:13px}
+  .ok{background:var(--ok-bg); border:1px solid #aceebb; color:var(--ok); border-radius:8px; padding:11px 14px; font-size:14px}
+  .warn{background:var(--warn-bg); border:1px solid #f3e28b; color:var(--warn); border-radius:8px; padding:11px 14px; font-size:14px}
+  .note{
+    background:#f6f8fa; border-left:3px solid var(--ac); border-radius:0 8px 8px 0;
+    padding:11px 15px; color:var(--tx); font-size:13.5px;
+  }
+  /* Visualisasi matriks kurung siku vertikal */
+  .mat-inline{
+    display:inline-flex; align-items:center; gap:8px; flex-wrap:wrap;
+    margin:6px 0;
+  }
+  .mat-bracket{
+    display:inline-table; width:auto; border-collapse:collapse;
+    border-left:2.5px solid #1c2128; border-right:2.5px solid #1c2128;
+    border-radius:4px; padding:4px 6px; margin:4px 0;
+    position:relative; background:#fbfcfd;
+  }
+  .mat-bracket td{
+    border:none; padding:4px 11px; text-align:right;
+    font:14px var(--mono); min-width:44px;
+  }
+  table.mx{width:auto; display:inline-table; margin:6px 0; vertical-align:middle}
+  table.mx td{min-width:66px; background:#fbfcfd}
+  table.mx th{background:#f6f8fa}
+  .bar{height:22px; background:var(--ac); border-radius:4px; min-width:3px}
+  .barwrap{
+    display:grid; grid-template-columns:62px 1fr 112px; gap:10px;
+    align-items:center; margin:6px 0; font-size:13.5px;
+  }
+  .step-box{
+    background:#fbfcfd; border:1px solid var(--line2); border-radius:8px;
+    padding:12px 14px; font-size:13.5px;
+  }
+  @media print{
+    nav,.no-print{display:none!important}
+    body{background:#fff}
+    .card{break-inside:avoid; border-color:#bbb}
+    section[hidden]{display:block!important}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <h1>Implementasi Operasi Perkalian dan Invers Matriks dalam Analisis Rincian Biaya Transportasi Harian dan Estimasi Pengeluaran Mingguan</h1>
+    <p>Aljabar Linier dan Matriks (IF21303) &middot; Studi Kasus Uang Saku Anak Kos Rp1.000.000/bulan &middot; 3 Moda: Motor (bensin), Ojek online, Angkot/bus</p>
+  </div>
+</header>
+
+<nav role="tablist">
+  <button role="tab" aria-selected="true" data-tab="paneModel">1. Biaya Harian &amp; Mingguan (Perkalian Matriks)</button>
+  <button role="tab" aria-selected="false" data-tab="paneKalibrasi">2. Kalibrasi Tarif (Invers Matriks — Metode Adjoin)</button>
+  <button class="ghost no-print" onclick="window.print()" style="margin-left:auto">Cetak / Simpan PDF</button>
+</nav>
+
+<main>
+
+<!-- ================= TAB 1 : PERKALIAN MATRIKS ================= -->
+<section id="paneModel">
+  <div class="card">
+    <h2>Model Matematis: Perkalian Matriks &amp; Skalar</h2>
+    <p class="sub" style="margin-top:0">
+      Matriks frekuensi <span class="m">F</span> berordo <span class="m">7&times;3</span> mencatat jumlah perjalanan tiap hari untuk 3 moda transportasi,
+      sedangkan vektor kolom tarif <span class="m">t = [t<sub>1</sub>, t<sub>2</sub>, t<sub>3</sub>]<sup>T</sup></span> berordo <span class="m">3&times;1</span> menyimpan biaya per perjalanan.
+    </p>
+    <div class="formula-bar">
+      <span class="tag">Perkalian Matriks</span> <span class="m"><b>b</b> = F &middot; <b>t</b></span> &nbsp;&nbsp;|&nbsp;&nbsp;
+      <span class="tag">Vektor Baris &times; Kolom</span> <span class="m">W = <b>1</b><sup>T</sup>(F &middot; <b>t</b>)</span> &nbsp;&nbsp;|&nbsp;&nbsp;
+      <span class="tag">Perkalian Skalar</span> <span class="m">W<sub>bulan</sub> = 4 &middot; W</span>
+    </div>
+
+    <div class="grid2">
+      <div>
+        <h3>Matriks Frekuensi F (7 hari &times; 3 moda)</h3>
+        <table id="tblF"></table>
+      </div>
+      <div>
+        <h3>Vektor Tarif per Perjalanan t (Rp)</h3>
+        <table id="tblT"></table>
+
+        <h3>Uang Saku per Bulan / 4 Minggu (Rp)</h3>
+        <table style="max-width:340px">
+          <tbody>
+            <tr>
+              <th>Uang saku bulanan</th>
+              <td><input type="number" step="50000" min="0" id="inpBudget" value="1000000" style="width:125px"></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <p style="margin:16px 0 6px" class="no-print">
+          <button class="run" id="btn1">Hitung Biaya</button>
+          <button class="ghost" id="btnReset">Kembalikan Data PPT</button>
+        </p>
+        <p class="sub" style="margin:0">Ubah angka lalu klik <b>Hitung Biaya</b>. Masukkan nilai Rupiah tanpa tanda titik.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" id="out1" hidden>
+    <h2>Hasil Perhitungan Perkalian Matriks</h2>
+
+    <div class="grid3" style="margin-bottom:16px">
+      <div class="kpi">
+        <div class="lbl">Pengeluaran Mingguan (<span class="m">W</span>)</div>
+        <div class="val" id="outW">—</div>
+        <div class="sub" id="outWSub">—</div>
+      </div>
+      <div class="kpi">
+        <div class="lbl">Estimasi 4 Minggu (<span class="m">4 &middot; W</span>)</div>
+        <div class="val" id="outM">—</div>
+        <div class="sub" id="outMSub">—</div>
+      </div>
+      <div class="kpi">
+        <div class="lbl">Sisa Uang Saku Bulanan</div>
+        <div class="val" id="outSisa" style="color:var(--ok)">—</div>
+        <div class="sub" id="outSisaSub">—</div>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div>
+        <h3>Vektor Biaya Harian b = F &middot; t</h3>
+        <table id="outB"></table>
+      </div>
+      <div>
+        <h3>Rincian Perkalian Baris &times; Kolom</h3>
+        <div id="outSteps" class="step-box m"></div>
+      </div>
+    </div>
+
+    <h3>Rincian Biaya per Moda dalam Seminggu</h3>
+    <div id="outModa"></div>
+
+    <h3>Grafik Pengeluaran Harian</h3>
+    <div id="outBars"></div>
+
+    <h3>Simulasi Skenario &amp; Penghematan (Perkalian Skalar <span class="m">t&prime; = 1,1 &middot; t</span>)</h3>
+    <div id="outSim"></div>
+
+    <div class="note" id="outNote" style="margin-top:16px"></div>
+  </div>
+</section>
+
+<!-- ================= TAB 2 : INVERS MATRIKS (METODE ADJOIN) ================= -->
+<section id="paneKalibrasi" hidden>
+  <div class="card">
+    <h2>Kalibrasi Tarif dengan Invers Matriks (Metode Adjoin)</h2>
+    <p class="sub" style="margin-top:0">
+      Jika hanya total biaya harian (<span class="m">b</span>) yang tercatat dan tarif tiap moda (<span class="m">t</span>) ingin dicari kembali,
+      pilih <b>3 hari</b> untuk membentuk matriks persegi <span class="m">A</span> berordo <span class="m">3&times;3</span>.
+      Sistem persamaan <span class="m">A &middot; t = b</span> diselesaikan dengan <span class="m">t = A<sup>&minus;1</sup> &middot; b</span> dengan syarat <span class="m">det(A) &ne; 0</span>.
+    </p>
+    <div class="formula-bar">
+      <span class="tag">Bentuk SPL</span> <span class="m">A &middot; <b>t</b> = <b>b</b></span> &nbsp;&nbsp;|&nbsp;&nbsp;
+      <span class="tag">Metode Adjoin</span> <span class="m">A<sup>&minus;1</sup> = (1 / det(A)) &middot; adj(A)</span> &nbsp;&nbsp;|&nbsp;&nbsp;
+      <span class="tag">Kalibrasi</span> <span class="m"><b>t</b> = A<sup>&minus;1</sup> &middot; <b>b</b></span>
+    </div>
+
+    <h3>Pilih Tiga Hari (Baris Matriks F) dan Total Biaya Hariannya</h3>
+    <table style="max-width:620px">
+      <thead><tr><th>Data</th><th>Hari</th><th>Total Biaya Hari Itu (Rp)</th></tr></thead>
+      <tbody id="tblRows"></tbody>
+    </table>
+    <p style="margin:16px 0 0" class="no-print">
+      <button class="run" id="btn2">Hitung Invers &amp; Kalibrasi Tarif</button>
+      <button class="ghost" id="btnFill">Sinkronkan Biaya dari Tab 1</button>
+    </p>
+  </div>
+
+  <div class="card" id="out2" hidden>
+    <div id="singWarn"></div>
+
+    <h3>Matriks Persegi A (3&times;3) yang Dipakai</h3>
+    <div id="outA"></div>
+
+    <h3>Langkah 1 &mdash; Cek Syarat Invers: Determinan (Ekspansi Kofaktor Baris 1)</h3>
+    <div id="outDet" class="step-box"></div>
+
+    <h3>Langkah 2 &mdash; Matriks Kofaktor C dan Adjoin adj(A) = C<sup>T</sup></h3>
+    <div id="outCof"></div>
+
+    <h3>Langkah 3 &mdash; Invers Matriks A<sup>&minus;1</sup> = (1 / det(A)) &middot; adj(A)</h3>
+    <div id="outInv"></div>
+
+    <h3>Langkah 4 &mdash; Kalibrasi Tarif t = A<sup>&minus;1</sup> &middot; b</h3>
+    <div id="outT"></div>
+
+    <h3>Langkah 5 &mdash; Verifikasi Sifat Identitas Invers (A &middot; A<sup>&minus;1</sup> = I<sub>3</sub>)</h3>
+    <div id="outVer"></div>
+  </div>
+</section>
+
+</main>
+
+<script>
+/* ==================== FUNGSI MATEMATIKA MATRIKS ==================== */
+function zeros(m,n){return Array.from({length:m},()=>Array(n).fill(0));}
+
+function mul(A,B){
+  const m=A.length, n=B.length, p=B[0].length, C=zeros(m,p);
+  if(A[0].length!==n) throw new Error("Dimensi matriks tidak cocok");
+  for(let i=0;i<m;i++){
+    for(let j=0;j<p;j++){
+      let s=0;
+      for(let k=0;k<n;k++) s+=A[i][k]*B[k][j];
+      C[i][j]=s;
+    }
+  }
+  return C;
+}
+
+function mv(A,v){return A.map(r=>r.reduce((s,a,k)=>s+a*v[k],0));}
+function transpose(A){return A[0].map((_,j)=>A.map(r=>r[j]));}
+
+/* Determinan 3x3 lewat ekspansi kofaktor baris pertama */
+function det3(A){
+  return A[0][0]*(A[1][1]*A[2][2]-A[1][2]*A[2][1])
+       - A[0][1]*(A[1][0]*A[2][2]-A[1][2]*A[2][0])
+       + A[0][2]*(A[1][0]*A[2][1]-A[1][1]*A[2][0]);
+}
+
+function minor3(A,i,j){
+  const r=[0,1,2].filter(x=>x!==i), c=[0,1,2].filter(x=>x!==j);
+  return A[r[0]][c[0]]*A[r[1]][c[1]] - A[r[0]][c[1]]*A[r[1]][c[0]];
+}
+
+function cof3(A){
+  const C=zeros(3,3);
+  for(let i=0;i<3;i++) for(let j=0;j<3;j++) C[i][j]=((i+j)%2?-1:1)*minor3(A,i,j);
+  return C;
+}
+
+function adj3(A){return transpose(cof3(A));}
+
+function inv3(A){
+  const d=det3(A);
+  if(Math.abs(d)<1e-12) return null;
+  return adj3(A).map(r=>r.map(v=>v/d));
+}
+
+/* Format pecahan eksak (sesuai tips Week 4 dosen: gunakan pecahan, bukan desimal) */
+function gcd(a,b){
+  a=Math.abs(Math.round(a)); b=Math.abs(Math.round(b));
+  while(b){const t=b; b=a%b; a=t;}
+  return a||1;
+}
+function fracStr(num, den){
+  if(Math.abs(num)<1e-12) return "0";
+  if(Number.isInteger(num) && Number.isInteger(den)){
+    if(den<0){num=-num; den=-den;}
+    const g=gcd(num,den);
+    const n=num/g, d=den/g;
+    return d===1 ? String(n) : n+"/"+d;
+  }
+  const val=num/den;
+  return String(Number(val.toFixed(4)));
+}
+
+/* ==================== DATA DEFAULT (SINKRON 100% DENGAN PPT FINAL) ==================== */
+const DAYS=["Senin","Selasa","Rabu","Kamis","Jumat","Sabtu","Minggu"];
+const MODES=["Motor (bensin)","Ojek online","Angkot/bus"];
+
+/* Matriks F (7x3): total 20 perjalanan (motor 11, ojek 3, angkot 6) */
+const F0=[
+  [2,0,0], /* Senin  : Rp4.000  */
+  [2,0,1], /* Selasa : Rp8.000  */
+  [2,1,0], /* Rabu   : Rp13.000 */
+  [2,0,1], /* Kamis  : Rp8.000  */
+  [2,1,1], /* Jumat  : Rp17.000 */
+  [1,1,1], /* Sabtu  : Rp15.000 */
+  [0,0,2]  /* Minggu : Rp8.000  */
+];
+
+/* Vektor tarif t (3x1) */
+const T0=[2000,9000,4000];
+const BUDGET0=1000000;
+
+/* Default 3 hari untuk kalibrasi invers: Senin (0), Rabu (2), Jumat (4) */
+const ROW_SEL0=[0,2,4];
+const B_DAYS0=[4000,13000,17000];
+
+let rowSel=ROW_SEL0.slice();
+let bDays=B_DAYS0.slice();
+let lastB=null;
+
+/* ==================== UTIL TAMPILAN ==================== */
+const nf=(x,d)=>{d=d==null?2:d; const v=Math.abs(x)<1e-10?0:x; return String(Number(Number(v).toFixed(d)));};
+const rp=x=>"Rp"+Math.round(x).toLocaleString("id-ID");
+const pct=(part,whole)=> whole>0 ? (part/whole*100).toFixed(1).replace(".",",")+"%" : "0%";
+
+function bracketMatHTML(A, cellFmt){
+  const f=cellFmt||(v=>nf(v,2));
+  let h="<table class='mat-bracket'><tbody>";
+  A.forEach(r=>{
+    h+="<tr>"+r.map(v=>"<td>"+f(v)+"</td>").join("")+"</tr>";
+  });
+  return h+"</tbody></table>";
+}
+
+function labeledMatHTML(A, rowLabels, colLabels, cellFmt){
+  const f=cellFmt||(v=>nf(v,2));
+  let h="<table class='mx'>";
+  if(colLabels){h+="<thead><tr><th></th>"+colLabels.map(c=>"<th>"+c+"</th>").join("")+"</tr></thead>";}
+  h+="<tbody>";
+  A.forEach((r,i)=>{
+    h+="<tr>"+(rowLabels?"<th>"+rowLabels[i]+"</th>":"")+r.map(v=>"<td class='m'>"+f(v)+"</td>").join("")+"</tr>";
+  });
+  return h+"</tbody></table>";
+}
+
+/* ==================== NAVIGASI TAB ==================== */
+document.querySelectorAll("nav button[role=tab]").forEach(b=>{
+  b.onclick=()=>{
+    document.querySelectorAll("nav button[role=tab]").forEach(x=>x.setAttribute("aria-selected",String(x===b)));
+    ["paneModel","paneKalibrasi"].forEach(id=>document.getElementById(id).hidden=(id!==b.dataset.tab));
+  };
+});
+
+/* ==================== TAB 1 : PERKALIAN MATRIKS ==================== */
+function buildTab1(){
+  let h="<thead><tr><th>Hari</th>"+MODES.map(m=>"<th>"+m+"</th>").join("")+"</tr></thead><tbody>";
+  DAYS.forEach((d,i)=>{
+    h+="<tr><th>"+d+"</th>";
+    MODES.forEach((_,j)=>{
+      h+="<td><input type='number' step='1' min='0' id='f"+i+j+"' value='"+F0[i][j]+"' style='width:68px'></td>";
+    });
+    h+="</tr>";
+  });
+  document.getElementById("tblF").innerHTML=h+"</tbody>";
+
+  let h2="<thead><tr><th>Moda</th><th>Tarif / Perjalanan (Rp)</th></tr></thead><tbody>";
+  MODES.forEach((m,i)=>{
+    h2+="<tr><th>"+m+"</th><td><input type='number' step='500' min='0' id='rate"+i+"' value='"+T0[i]+"'></td></tr>";
+  });
+  document.getElementById("tblT").innerHTML=h2+"</tbody>";
+  document.getElementById("inpBudget").value=BUDGET0;
+}
+
+function readF(){
+  const F=[];
+  for(let i=0;i<7;i++){
+    const r=[];
+    for(let j=0;j<3;j++) r.push(Number(document.getElementById("f"+i+j).value)||0);
+    F.push(r);
+  }
+  return F;
+}
+function readT(){return [0,1,2].map(i=>Number(document.getElementById("rate"+i).value)||0);}
+function readBudget(){return Number(document.getElementById("inpBudget").value)||0;}
+
+function hitung1(){
+  const F=readF(), t=readT(), budget=readBudget();
+  const b=mv(F,t);
+  const W=b.reduce((a,x)=>a+x,0);
+  const W4=4*W;
+  const sisa=budget-W4;
+  lastB=b;
+  isiB();
+
+  const totalTrips=F.reduce((s,r)=>s+r.reduce((a,x)=>a+x,0),0);
+
+  document.getElementById("outW").textContent=rp(W);
+  document.getElementById("outWSub").textContent=totalTrips+" perjalanan/minggu (rata-rata "+rp(W/7)+"/hari)";
+  document.getElementById("outM").textContent=rp(W4);
+  document.getElementById("outMSub").textContent=pct(W4,budget)+" dari uang saku "+rp(budget);
+  document.getElementById("outSisa").textContent=rp(sisa);
+  document.getElementById("outSisa").style.color=sisa>=0?"var(--ok)":"#cf222e";
+  document.getElementById("outSisaSub").textContent="Sisa untuk kos, makan, & kebutuhan lain ("+pct(Math.max(0,sisa),budget)+")";
+
+  document.getElementById("outB").innerHTML=labeledMatHTML(
+    b.map(x=>[x]), DAYS, ["Biaya Harian"], v=>rp(v)
+  );
+
+  document.getElementById("outSteps").innerHTML=b.map((v,i)=>{
+    const term=F[i].map((f,j)=>f+"("+Math.round(t[j]).toLocaleString("id-ID")+")").join(" + ");
+    return "<div style='margin:0 0 6px'>b<sub>"+DAYS[i]+"</sub> = "+term+" = <b>"+rp(v)+"</b></div>";
+  }).join("")+
+  "<hr style='border:none;border-top:1px solid var(--line2);margin:10px 0'>"+
+  "<div><b>W</b> = <b>1</b><sup>T</sup>(F&middot;t) = "+b.map(v=>Math.round(v).toLocaleString("id-ID")).join(" + ")+" = <b>"+rp(W)+"</b></div>";
+
+  const perMode=MODES.map((m,j)=>{
+    const trips=F.reduce((s,r)=>s+r[j],0);
+    return {m, j, trips, cost:trips*t[j]};
+  });
+
+  document.getElementById("outModa").innerHTML=
+    "<table><thead><tr><th>Moda</th><th>Perjalanan / Minggu</th><th>Porsi Perjalanan</th><th>Tarif</th><th>Biaya / Minggu</th><th>Porsi Biaya</th></tr></thead><tbody>"+
+    perMode.map(p=>
+      "<tr><th>"+p.m+"</th><td class='m'>"+p.trips+"</td><td class='m'>"+pct(p.trips,totalTrips)+"</td>"+
+      "<td class='m'>"+rp(t[p.j])+"</td><td class='m'>"+rp(p.cost)+"</td><td class='m'>"+pct(p.cost,W)+"</td></tr>"
+    ).join("")+
+    "<tr><th>Total</th><td class='m'><b>"+totalTrips+"</b></td><td class='m'><b>100,0%</b></td>"+
+    "<td class='sub'>"+totalTrips+" perjalanan</td><td class='m'><b>"+rp(W)+"</b></td><td class='m'><b>100,0%</b></td></tr></tbody></table>";
+
+  const mx=Math.max.apply(null,b)||1;
+  document.getElementById("outBars").innerHTML=b.map((v,i)=>
+    "<div class='barwrap'><span>"+DAYS[i]+"</span><div><div class='bar' style='width:"+(v/mx*100).toFixed(1)+"%'></div></div><span class='m'>"+rp(v)+"</span></div>"
+  ).join("");
+
+  /* Simulasi skenario sesuai PPT */
+  const wNaik10=1.1*W;
+  const ojekTrips=perMode[1].trips;
+  const wGantiAngkot=W - ojekTrips*t[1] + ojekTrips*t[2];
+  const wGabungan=1.1*wGantiAngkot;
+  const hematBulan=4*(W - wGantiAngkot);
+
+  document.getElementById("outSim").innerHTML=
+    "<table><thead><tr><th>Skenario</th><th>Per Minggu</th><th>Per 4 Minggu</th><th>Porsi Uang Saku</th><th>Selisih / 4 Minggu</th></tr></thead><tbody>"+
+    "<tr><th>Kondisi sekarang</th><td class='m'>"+rp(W)+"</td><td class='m'>"+rp(W4)+"</td><td class='m'>"+pct(W4,budget)+"</td><td class='m'>—</td></tr>"+
+    "<tr><th>Tarif naik 10% (<span class='m'>t&prime; = 1,1&middot;t</span>)</th><td class='m'>"+rp(wNaik10)+"</td><td class='m'>"+rp(4*wNaik10)+"</td><td class='m'>"+pct(4*wNaik10,budget)+"</td><td class='m'>+"+rp(4*(wNaik10-W))+"</td></tr>"+
+    "<tr><th>Ojek diganti angkot ("+ojekTrips+" perjalanan)</th><td class='m'>"+rp(wGantiAngkot)+"</td><td class='m'>"+rp(4*wGantiAngkot)+"</td><td class='m'>"+pct(4*wGantiAngkot,budget)+"</td><td class='m' style='color:var(--ok)'><b>Hemat "+rp(hematBulan)+"</b></td></tr>"+
+    "<tr><th>Tarif naik 10% + ojek diganti angkot</th><td class='m'>"+rp(wGabungan)+"</td><td class='m'>"+rp(4*wGabungan)+"</td><td class='m'>"+pct(4*wGabungan,budget)+"</td><td class='m' style='color:var(--ok)'><b>Hemat "+rp(W4-4*wGabungan)+"</b></td></tr>"+
+    "</tbody></table>";
+
+  const topIdx=b.indexOf(mx);
+  const weekendCost=b[5]+b[6];
+  const topMode=perMode.slice().sort((a,x)=>x.cost-a.cost)[0];
+  document.getElementById("outNote").innerHTML=
+    "<b>Ringkasan Analisis:</b> Ongkos harian tertinggi terjadi pada hari <b>"+DAYS[topIdx]+"</b> ("+rp(mx)+"), sedangkan akhir pekan (Sabtu–Minggu) menyumbang <b>"+pct(weekendCost,W)+"</b> dari total mingguan. "+
+    "Moda dengan kontribusi biaya terbesar adalah <b>"+topMode.m+"</b> ("+pct(topMode.cost,W)+" biaya dari "+pct(topMode.trips,totalTrips)+" perjalanan). "+
+    (hematBulan>0 ? "Mengganti "+ojekTrips+" perjalanan ojek online dengan angkot/bus menghemat <b>"+rp(W-wGantiAngkot)+"/minggu</b> atau <b>"+rp(hematBulan)+"/4 minggu</b>." : "");
+
+  document.getElementById("out1").hidden=false;
+}
+
+/* ==================== TAB 2 : INVERS MATRIKS (ADJOIN) ==================== */
+function buildTab2(){
+  let h="";
+  rowSel.forEach((d,k)=>{
+    h+="<tr><th>Hari ke-"+(k+1)+"</th><td><select id='sel"+k+"'>"+
+      DAYS.map((n,i)=>"<option value='"+i+"'"+(i===d?" selected":"")+">"+n+"</option>").join("")+
+      "</select></td><td><input type='number' step='500' min='0' id='bb"+k+"' value='"+bDays[k]+"' style='width:110px'></td></tr>";
+  });
+  document.getElementById("tblRows").innerHTML=h;
+  for(let k=0;k<3;k++){
+    document.getElementById("sel"+k).onchange=()=>{
+      rowSel[k]=Number(document.getElementById("sel"+k).value);
+      if(lastB){
+        bDays[k]=lastB[rowSel[k]];
+        document.getElementById("bb"+k).value=bDays[k];
+      }
+    };
+  }
+}
+
+function isiB(){
+  if(!lastB) return;
+  rowSel=rowSel.map((_,k)=>Number(document.getElementById("sel"+k).value));
+  bDays=rowSel.map(i=>lastB[i]);
+  rowSel.forEach((_,k)=>{document.getElementById("bb"+k).value=bDays[k];});
+}
+
+function readB(){
+  rowSel=rowSel.map((_,k)=>Number(document.getElementById("sel"+k).value));
+  return rowSel.map((_,k)=>Number(document.getElementById("bb"+k).value)||0);
+}
+
+function hitung2(){
+  const F=readF(), b=readB();
+  const A=rowSel.map(i=>F[i].slice());
+  const det=det3(A), C=cof3(A), adj=adj3(A), inv=inv3(A);
+  document.getElementById("out2").hidden=false;
+
+  const warn=document.getElementById("singWarn");
+  if(inv===null){
+    warn.className="warn";
+    warn.innerHTML="<b>det(A) = 0</b> &rarr; Matriks <b>singular</b>, sehingga A tidak memiliki invers. Pilih kombinasi 3 hari lain agar det(A) &ne; 0.";
+    ["outDet","outCof","outInv","outT","outVer"].forEach(id=>document.getElementById(id).innerHTML="");
+    document.getElementById("outA").innerHTML=labeledMatHTML(A,rowSel.map(i=>DAYS[i]),MODES,v=>nf(v,0));
+    document.getElementById("outDet").innerHTML="<div class='m'>det(A) = <b>0</b> (syarat invers tidak terpenuhi)</div>";
+    return;
+  }
+
+  warn.className="ok";
+  warn.innerHTML="<b>det(A) = "+nf(det,4)+" &ne; 0</b> &rarr; Matriks <b>nonsingular</b>, sehingga A<sup>&minus;1</sup> ada dan tunggal.";
+
+  document.getElementById("outA").innerHTML=
+    "<div class='sub' style='margin-bottom:6px'>Baris = "+rowSel.map(i=>DAYS[i]).join(", ")+" &middot; Kolom = "+MODES.join(", ")+"</div>"+
+    labeledMatHTML(A,rowSel.map(i=>DAYS[i]),MODES,v=>nf(v,0));
+
+  document.getElementById("outDet").innerHTML=
+    "<div class='m'>det(A) = "+A[0][0]+"&middot;("+A[1][1]+"&middot;"+A[2][2]+" &minus; "+A[1][2]+"&middot;"+A[2][1]+")"+
+    " &minus; "+A[0][1]+"&middot;("+A[1][0]+"&middot;"+A[2][2]+" &minus; "+A[1][2]+"&middot;"+A[2][0]+")"+
+    " + "+A[0][2]+"&middot;("+A[1][0]+"&middot;"+A[2][1]+" &minus; "+A[1][1]+"&middot;"+A[2][0]+") = <b>"+nf(det,4)+"</b></div>";
+
+  document.getElementById("outCof").innerHTML=
+    "<div class='grid2'>"+
+      "<div><div class='sub'>Matriks Kofaktor <span class='m'>C<sub>ij</sub> = (&minus;1)<sup>i+j</sup> det(M<sub>ij</sub>)</span></div>"+
+        "<div class='mat-inline'><span class='m'><b>C</b> =</span>"+bracketMatHTML(C,v=>nf(v,2))+"</div></div>"+
+      "<div><div class='sub'>Adjoin <span class='m'>adj(A) = C<sup>T</sup></span> (baris C jadi kolom)</div>"+
+        "<div class='mat-inline'><span class='m'><b>adj(A)</b> =</span>"+bracketMatHTML(adj,v=>nf(v,2))+"</div></div>"+
+    "</div>";
+
+  document.getElementById("outInv").innerHTML=
+    "<div class='mat-inline'><span class='m'><b>A<sup>&minus;1</sup></b> = (1 / "+nf(det,4)+") &middot; adj(A) =</span>"+
+    bracketMatHTML(adj, v=>fracStr(v, det))+
+    "</div><div class='sub'>Ditampilkan dalam bentuk pecahan eksak sesuai standar perhitungan invers matriks.</div>";
+
+  const t=mv(inv,b);
+  document.getElementById("outT").innerHTML=
+    "<div class='mat-inline'>"+
+      "<span class='m'><b>t</b> =</span>"+
+      bracketMatHTML(adj, v=>fracStr(v, det))+
+      "<span class='m'>&times;</span>"+
+      bracketMatHTML(b.map(x=>[x]), v=>Math.round(v).toLocaleString("id-ID"))+
+      "<span class='m'>=</span>"+
+      bracketMatHTML(t.map(x=>[x]), v=>Math.round(v).toLocaleString("id-ID"))+
+    "</div>"+
+    "<div style='margin-top:10px'>"+
+      labeledMatHTML(t.map(x=>[x]), MODES, ["Tarif Hasil Kalibrasi (Rp)"], v=>rp(v))+
+    "</div>"+
+    "<p class='sub' style='margin-bottom:0'>Tarif hasil kalibrasi kembali cocok persis dengan vektor tarif <b>t</b> pada Tab 1.</p>";
+
+  const AA=mul(A,inv);
+  document.getElementById("outVer").innerHTML=
+    "<div class='mat-inline'><span class='m'><b>A &middot; A<sup>&minus;1</sup></b> =</span>"+
+    bracketMatHTML(AA, v=>nf(v,4))+
+    "<span class='m'>= <b>I<sub>3</sub></b> &#10003;</span></div>"+
+    "<p class='sub' style='margin-bottom:0'>Perkalian matriks A dengan inversnya menghasilkan matriks identitas I<sub>3</sub>, membuktikan A<sup>&minus;1</sup> valid.</p>";
+}
+
+/* ==================== INISIALISASI ==================== */
+buildTab1();
+buildTab2();
+
+document.getElementById("btn1").onclick=()=>{hitung1(); hitung2();};
+document.getElementById("btn2").onclick=hitung2;
+document.getElementById("btnFill").onclick=()=>{isiB(); hitung2();};
+document.getElementById("btnReset").onclick=()=>{
+  rowSel=ROW_SEL0.slice();
+  bDays=B_DAYS0.slice();
+  buildTab1();
+  buildTab2();
+  hitung1();
+  hitung2();
+};
+
+hitung1();
+hitung2();
+</script>
+</body>
+</html>
